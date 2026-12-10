@@ -58,12 +58,27 @@ function safeHistory(history) {
 }
 
 async function fetchJson(url, options, timeoutMs) {
+  const started = Date.now();
+  const service = new URL(url).hostname;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), Math.max(100, timeoutMs));
+  const timer = setTimeout(
+    () => controller.abort(),
+    Math.max(100, timeoutMs)
+  );
+
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
     const data = await response.json().catch(() => ({}));
+
+    console.log(`[${service}] HTTP ${response.status}; duration=${Date.now() - started}ms; budget=${timeoutMs}ms`);
+
     return { response, data };
+  } catch (error) {
+    console.warn(`[${service}] ${error.name}; duration=${Date.now() - started}ms; budget=${timeoutMs}ms`);
+    throw error;
   } finally {
     clearTimeout(timer);
   }
